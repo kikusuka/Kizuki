@@ -1166,7 +1166,7 @@ def research(niche: str, depth: str = "quick", limit: int = 25, sources: list[st
     ranked, misses = _rank(raw, [niche] + also)
     kept = [p for _, p, _, _ in ranked]
     ranked = _diversify(ranked, limit)
-    ranked.sort(key=lambda r: _is_pitch(r[1].title))  # stable: founders presenting their own product go after independent reports
+    ranked.sort(key=lambda r: _is_pitch(r[1].title) or _is_showcase(r[1]))  # stable: founders presenting their own product go after independent reports
     cands = _candidates(raw, [niche] + also, limit=max(12, min(CANDIDATE_LIMIT, limit * 2)))
     payload = {
         "niche": niche,
@@ -1188,7 +1188,7 @@ def research(niche: str, depth: str = "quick", limit: int = 25, sources: list[st
         "required_constraints": missing_constraints(niche, ""),
         "constraint_note": ("Explicit constraints are required for top-post eligibility; near misses identify constraints they do not demonstrate." if missing_constraints(niche, "") else "No supported hard constraint was detected in the query (offline/local execution, low-resource hardware, affordability, or platform)."),
         "coverage": status,
-        "top_posts": [_compact(p, rel, text) for _, p, rel, text in ranked[:limit]],
+        "top_posts": [({**_compact(p, rel, text), "pitch": True} if (_is_pitch(p.title) or _is_showcase(p)) else _compact(p, rel, text)) for _, p, rel, text in ranked[:limit]],
         "candidates": [_candidate_view(i, p, w, [niche] + also) for i, (_, p, w) in enumerate(cands, 1)],
         "problem_clusters": _problem_clusters(cands, niche, terms=[niche] + also),
         "complaint_themes": _complaint_themes(cands, [niche] + also),

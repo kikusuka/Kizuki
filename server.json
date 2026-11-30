@@ -4,9 +4,9 @@
   "title": "Kizuki",
   "description": "Find real, unsolved problems from what people write, check if they are already solved, and verify the citations. Free, no key needed.",
   "version": "0.3.0",
-  "repository": { "url": "https://github.com/kikusuka/kizuki", "source": "github" },
-  "websiteUrl": "https://github.com/kikusuka/kizuki",
+  "repository": { "url": "https://github.com/kikusuka/Kizuki", "source": "github" },
+  "websiteUrl": "https://github.com/kikusuka/Kizuki",
   "remotes": [
-    { "type": "streamable-http", "url": "https://REPLACE-WITH-YOUR-RENDER-SERVICE.onrender.com/mcp" }
+    { "type": "streamable-http", "url": "https://problem-radar-st7c.onrender.com/mcp" }
   ]
 }

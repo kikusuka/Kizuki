@@ -210,7 +210,7 @@ def check(problem: str, lens: str = "software") -> dict:
                     else "discussion_candidate"
                 )
                 gaps_now = topic_anchor_gaps(problem, text, p.title)
-                if candidate_kind == "discussion_candidate" and len(gaps_now) >= 2:
+                if candidate_kind != "existing_project_candidate" and len(gaps_now) >= 2:
                     continue  # an unrelated thread that happens to share one common word
                 related_topic_candidates.append((rel, {
                     "title": p.title[:140],

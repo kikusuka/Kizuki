@@ -29,7 +29,7 @@ tells you where to look, and what to ask five real people.
 Hosted (no install). Add this to your client's MCP settings:
 
 ```json
-{ "mcpServers": { "kizuki": { "url": "https://<your-service>.onrender.com/mcp" } } }
+{ "mcpServers": { "kizuki": { "url": "https://problem-radar-st7c.onrender.com/mcp" } } }
 ```
 
 In Claude: Settings, Connectors, add a custom connector, paste the URL. The free host sleeps when idle, so the first
