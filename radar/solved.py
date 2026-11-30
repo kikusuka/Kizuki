@@ -209,6 +209,9 @@ def check(problem: str, lens: str = "software") -> dict:
                     else "paper_candidate" if p.source in ("scholar", "arxiv")
                     else "discussion_candidate"
                 )
+                gaps_now = topic_anchor_gaps(problem, text, p.title)
+                if candidate_kind == "discussion_candidate" and len(gaps_now) >= 2:
+                    continue  # an unrelated thread that happens to share one common word
                 related_topic_candidates.append((rel, {
                     "title": p.title[:140],
                     "url": p.url,

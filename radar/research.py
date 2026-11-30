@@ -640,6 +640,20 @@ def _is_outreach(p: "S.Post") -> bool:
     return bool(_OUTREACH.search(clean(f"{p.title} {(p.text or '')[:300]}")))
 
 
+_SHOWCASE_SUBS = re.compile(r"showcase|testmyapp|apptesters|droidapptesters|sideproject|selfpromo|promote|alphaandbetausers|indiehackers|buildinpublic|appstore|iosapps?$|roastmystartup|startups?$", re.I)
+_TESTER_ASK = re.compile(r"\b(?:looking for (?:beta )?testers|feedback wanted|beta testers?|testers? wanted|show hn|\[promo)", re.I)
+
+
+def _is_showcase(p) -> bool:
+    """A post in a place where people present their own apps, or one asking for testers: supply, not someone's problem."""
+    site = ""
+    try:
+        site = (p.meta.get("site") or "") or (p.source.split("/", 1)[1] if "/" in p.source else "")
+    except Exception:
+        pass
+    return bool(_SHOWCASE_SUBS.search(site) or _TESTER_ASK.search(p.title or ""))
+
+
 def _is_thin(p: "S.Post") -> bool:
     """A photo or one-line post: no body, or a body that only repeats the title. Nothing to read about who, what failed or what it cost."""
     body = clean(p.text or "")
@@ -718,9 +732,9 @@ def _candidate_view(i: int, p: S.Post, where: str, terms: list[str] | None = Non
         out["prospective"] = True  # a newcomer asking what a place is like, not a report of a problem
     if _is_thin(p) and not _first_person(p):
         out["thin"] = True  # no body text to judge: a photo, a one-liner or a repeated title
-    if _first_person(p) and not _is_pitch(p.title):
+    if _first_person(p) and not _is_pitch(p.title) and not _is_showcase(p):
         out["first_person"] = True  # the writer says it happened to them, even when `kind` reads as general discussion
-    if _is_pitch(p.title):
+    if _is_pitch(p.title) or _is_showcase(p):
         out["pitch"] = True  # a founder showing or testing their own product: a competitor lead, not independent evidence of the pain
     return out
 
@@ -782,7 +796,7 @@ def _complaint_themes(cands, terms: list[str], n: int = 6, min_authors: int = 2)
     stems = {t[:5] for t in topic}  # "return" also covers returned, returning, refund-style variants of the topic's own words
     pool = []
     for _, p, _ in cands:
-        if p.source in STRUCTURED or p.source in PAPERS or _is_thin(p) or _is_outreach(p) or _is_pitch(p.title):
+        if p.source in STRUCTURED or p.source in PAPERS or _is_thin(p) or _is_outreach(p) or _is_pitch(p.title) or _is_showcase(p):
             continue
         body = re.sub(r"https?://\S+|www\.\S+", " ", clean(f"{p.title} {(p.text or '')[:700]}"))
         if re.match(r"\s*(?:app name|package name|repo(?:sitory)?|license|category)\s*:", p.text or "", re.I):

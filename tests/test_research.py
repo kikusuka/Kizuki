@@ -1721,3 +1721,11 @@ def test_admin_issue_titles_are_ignored_and_viral_posts_dropped():
     from radar import solved, browse
     assert solved._ADMIN_ISSUE.search("Contributor License Agreement: sign here")
     assert not solved._ADMIN_ISSUE.search("Add offline mode")
+
+
+def test_showcase_posts_are_not_complaints():
+    from radar import research as R, sources as S
+    mk = lambda sub, title: S.Post("reddit", "i", title, "x" * 60, "u", "a", 5, 5, "2026-11-01", {"site": sub})
+    assert R._is_showcase(mk("droidappshowcase", "VoxScribe 1.2.1: offline voice typing"))
+    assert R._is_showcase(mk("TestMyApp", "VoxScribe for Android, looking for testers"))
+    assert not R._is_showcase(mk("fossdroid", "Looking for an offline Android alternative to Wispr Flow"))

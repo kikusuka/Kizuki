@@ -76,7 +76,7 @@ def find(area: str = "", days: int = 30, limit: int = 20, region: str = "") -> d
             continue
         seen.add(p.id)
         sub = (p.meta.get("site") or "").casefold()
-        if sub in R.VIRAL_SUBREDDITS or sub in MEME_SUBS or p.score > 20000 or R._is_thin(p) or R._is_outreach(p) or R._is_pitch(p.title):
+        if sub in R.VIRAL_SUBREDDITS or sub in MEME_SUBS or p.score > 20000 or R._is_thin(p) or R._is_outreach(p) or R._is_pitch(p.title) or R._is_showcase(p):
             continue
         if R._is_prospective(p) and not R._first_person(p):
             continue
