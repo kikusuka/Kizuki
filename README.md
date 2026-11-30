@@ -7,6 +7,8 @@ actually write: complaints, workarounds, help requests, bug trackers, papers and
 people do about the problem today, whether something already solves it, and why the existing tools fall short, then
 checks the answer's links and numbers before it is delivered.
 
+> **Public beta.** It works best on specific topics. Browse mode with no area is still noisy, and free hosting means shared quotas and a slow first call.
+
 *気付き (kizuki) is "noticing": the moment you see something others walked past.*
 
 ## What it does that web search doesn't

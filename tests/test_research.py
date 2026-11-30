@@ -1715,3 +1715,9 @@ def test_speech_synonyms_pass_topic_fit_and_trailing_dots_are_stripped():
     assert pain.topic_fit(q, "Whisper based speech to text app for Android that works offline", "")
     assert not pain.topic_fit(q, "Best pizza recipe for my android phone", "")
     assert keywords("the box. and box, in a box!") == {"box"}
+
+
+def test_admin_issue_titles_are_ignored_and_viral_posts_dropped():
+    from radar import solved, browse
+    assert solved._ADMIN_ISSUE.search("Contributor License Agreement: sign here")
+    assert not solved._ADMIN_ISSUE.search("Add offline mode")

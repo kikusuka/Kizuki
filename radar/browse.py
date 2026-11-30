@@ -83,6 +83,10 @@ def find(area: str = "", days: int = 30, limit: int = 20, region: str = "") -> d
         if p.source.startswith("reddit") and not (R._first_person(p) or p.comments >= 3):
             continue
         kind = R.signal_profile(R.clean(f"{p.title} {(p.text or '')[:600]}"))["evidence_kind"]
+        if p.source.startswith("reddit") and p.score > 3000:
+            continue  # front-page posts are entertainment or news, not someone reporting a problem to solve
+        if not area and kind not in _PROBLEM_KINDS:
+            continue  # with no area to anchor on, be strict: only clear problem reports
         if kind not in _PROBLEM_KINDS and not TH.families(R.clean(f"{p.title} {(p.text or '')[:600]}")):
             continue  # a positive story or an AMA that happens to say "frustration" is not a problem report
         if area and not _mentions(area, p.title, sub):

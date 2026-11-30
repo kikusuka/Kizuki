@@ -579,7 +579,7 @@ def _search_diagnostics(qualifying_count: int, near_miss_count: int, coverage: d
     }
 
 
-CANDIDATE_LIMIT = 50
+CANDIDATE_LIMIT = 30  # keeps a reply small enough for any client (it was 50, about 70 KB)
 # Entertainment/news communities where posts go viral without being first-hand reports of a problem. A ranking penalty, not a filter.
 VIRAL_SUBREDDITS = {"pics", "todayilearned", "nextfuckinglevel", "damnthatsinteresting", "whitepeopletwitter", "greentext", "amazing",
                     "awfuleverything", "worldnews", "politics", "funny", "memes", "interestingasfuck", "mildlyinteresting", "showerthoughts",
@@ -591,7 +591,7 @@ VIRAL_SUBREDDITS = {"pics", "todayilearned", "nextfuckinglevel", "damnthatsinter
                     "dwarffortress", "rimworld", "stardewvalley", "cities_skylines", "citiesskylines", "farmingsimulator", "foxholegame", "eve",
                     # news-link reposts: a headline pasted by a bot is not a person describing a problem
                     "talesfromthecreeps", "nosleep", "creepypasta", "writingprompts", "shortscarystories", "hfy", "autonewspaper", "indiatodaylive", "businesstodaynews", "indianews247", "newsindia", "health2020", "worldpapermoney"}
-CANDIDATE_SNIPPET = 220
+CANDIDATE_SNIPPET = 170
 
 
 # Plain-language equivalents for narrowing words, so "renters" is not missed in a post that says "tenant". Small and curated on purpose.
@@ -812,12 +812,12 @@ def _complaint_themes(cands, terms: list[str], n: int = 6, min_authors: int = 2)
         out.append({"people_mention": phrase, "what_goes_wrong": TH.label(fam[0]) if fam else None, "posts": len(ps), "voices": len(handles),
                     "communities": sorted({p.source for p in ps})[:6], "recency_in_sample": _recency(years),
                     "lead_title": lead.title[:100], "candidate_ids": [f"c{index[p.id]}" for p in ps[:8]],
-                    "evidence": [{"title": p.title[:110], "url": p.url, "date": (p.created or "")[:10], "source": p.source} for p in sorted(ps, key=lambda p: p.created or "", reverse=True)[:4]],
+                    "evidence": [{"title": p.title[:90], "url": p.url, "date": (p.created or "")[:10]} for p in sorted(ps, key=lambda p: p.created or "", reverse=True)[:3]],
                     **PS.score([clean(f"{p.title} {p.text}") for p in ps], len({p.source.split("/")[0] for p in ps})),
                     "asking_for_help": sum(1 for p in ps if signal_profile(clean(f"{p.title} {p.text}"))["evidence_kind"] == "help_request"),
                     "describing_workarounds": sum(1 for p in ps if signal_profile(clean(f"{p.title} {p.text}"))["evidence_kind"] == "workaround_or_manual_process"),
                     "evidence_strength": "moderate" if len(handles) >= 3 else "weak",
-                    "next_test": "Ask 3 people in these communities about the last time this went wrong: what they did, what it cost, what they tried. A wrong answer here ends the idea."})
+                    })
         if len(out) >= n:
             break
     return out
@@ -1180,7 +1180,7 @@ def research(niche: str, depth: str = "quick", limit: int = 25, sources: list[st
         "complaint_themes": _complaint_themes(cands, [niche] + also),
         "complaint_themes_note": ("First-hand posts grouped by a phrase that three or more different authors use and the topic itself does not (people_mention). "
                                   "Each is a possible separate problem inside the topic; what_goes_wrong is only a generic hint. Read the posts, merge or split "
-                                  "by meaning, and drop groups that are not real problems."),
+                                  "by meaning, and drop groups that are not real problems. To test one, ask 3 people the last time it went wrong: what they did, what it cost."),
         "problem_clusters_note": ("evidence_strength says how much separate evidence this sample holds (distinct handles and kinds of evidence). "
                                   "It is not prevalence, severity or demand. recency_in_sample says when people wrote, not whether the problem is improving. "
                                   "Groups are formed by shared words, so they mostly catch posts that repeat each other; they do not find themes in different wording. Group candidates by meaning yourself."),
@@ -1215,7 +1215,7 @@ def research(niche: str, depth: str = "quick", limit: int = 25, sources: list[st
                     )
                 ),
             }
-            for _, p, _, _ in misses[:8]
+            for _, p, _, _ in misses[:4]
         ]
         payload["near_misses_note"] = ("These candidates did not qualify as top results. Some may lack hard requirements, use different wording, "
                                        "or be promotional product leads rather than independent complaint evidence. Retry with also=[synonyms] only when those terms preserve the required constraints.")
@@ -1224,8 +1224,8 @@ def research(niche: str, depth: str = "quick", limit: int = 25, sources: list[st
     leads = [c for c in payload["candidates"] if not (c.get("partial_match") or c.get("pitch") or c.get("promotional") or c.get("thin") or c.get("prospective") or c.get("outreach"))
              and (c.get("date") or "9999") >= old and (c["kind"] in {"help_request", "reported_complaint", "workaround_or_manual_process", "technical_failure_report"} or c.get("first_person"))]
     if len(payload["top_posts"]) < 5 and leads:
-        payload["lead_posts"] = {"ids": [c["id"] for c in leads[:8]],
-                                 "posts": [{k: c[k] for k in ("id", "title", "snippet", "url", "source", "date") if k in c} for c in leads[:8]],
+        payload["lead_posts"] = {"ids": [c["id"] for c in leads[:6]],
+                                 "posts": [{k: c[k] for k in ("id", "title", "url", "source", "date") if k in c} for c in leads[:8]],
                                  "note": ("top_posts is short because it needs every word of the topic. These candidates passed the topic gate and read as first-hand "
                                           "(not partial, not a pitch, not a photo or one-liner). Read them first; they are leads, not verified evidence.")}
     weak = bool(reg) and not payload["top_posts"] and all((c.get("date") or "9999") < str(int(time.strftime("%Y")) - 3) for c in leads)

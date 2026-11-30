@@ -128,6 +128,7 @@ def assess(projects: list[dict], papers: list[dict], actions: list[dict], lens: 
 
 
 _REPO = re.compile(r"github\.com/([^/\s]+)/([^/\s#?]+)")
+_ADMIN_ISSUE = re.compile(r"contributor license|\bcla\b|code of conduct|changelog|release notes?|dependabot|renovate|sponsor|roadmap|^\\[?bot\\]?", re.I)
 CONSTRAINT_WORDS = ("offline", "windows", "mac", "linux", "android", "ios", "gpu", "docker", "free", "arabic", "hindi", "unicode", "slow", "memory", "crash")
 
 
@@ -154,6 +155,8 @@ def _failure_modes(proj: dict, constraints: list[str]) -> dict:
         out["note"] = "issue lookup failed"
         return out
     for i in data.get("items", []) or []:
+        if _ADMIN_ISSUE.search(i.get("title") or ""):
+            continue  # license-agreement bots, release notes and the like say nothing about what users lack
         out["top_open_complaints"].append({"title": (i.get("title") or "")[:120], "reactions": (i.get("reactions") or {}).get("total_count", 0),
                                            "comments": i.get("comments") or 0, "url": i.get("html_url") or ""})
     titles = " ".join(c["title"].lower() for c in out["top_open_complaints"])
@@ -223,7 +226,7 @@ def check(problem: str, lens: str = "software") -> dict:
             gaps = missing_constraints(problem, text)
             if p.source == "github_repo":
                 projects.append({**_project(p), "constraints_not_shown_in_description": gaps})
-            else:
+            elif rel >= 0.7:  # a paper that matches only one word of the topic (say "Android" in a robot study) is noise
                 papers.append({**_compact(p, rel, text), "constraints_not_shown": gaps})
             continue
         if not constraints_match(problem, text):
@@ -240,7 +243,8 @@ def check(problem: str, lens: str = "software") -> dict:
         if p.source == "github_repo":
             projects.append(_project(p))
         elif p.source in ("scholar", "arxiv"):
-            papers.append(_compact(p, rel, text))
+            if rel >= 0.7:
+                papers.append(_compact(p, rel, text))
         elif p.source == "petitions":
             actions.append(_compact(p, rel, text))
         else:
